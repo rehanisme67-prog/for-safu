@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Naya saal for Safu</title>
+<meta name="claude:search" content="A New Year's Eve countdown page for Safu that unlocks at midnight on 1 January 2027. Before midnight it shows a live countdown, a sealed envelope and classic Urdu couplets with Roman Urdu and English, set to music. At midnight the envelope opens on a love letter, followed by a film of photos and videos with poetry and a photo gallery. It looks like a pink scrapbook: hearts, a sleepy moon, a bow, polaroids and handwriting. Also a romantic countdown, a love letter page, a shayari page, a gift page.">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-view="wait">
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<!-- shared doodles: a heart, a sparkle, a bow -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12 2 8.2 2 5.3 4.2 3 7 3c2 0 3.8 1.1 5 3 1.2-1.9 3-3 5-3 2.8 0 5 2.3 5 5.2 0 3.800-3 7.300-10 12.800Z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 1c.9 6 2.600 8.900 11 11-8.400 2.100-10.100 5-11 11-.9-6-2.600-8.900-11-11 8.400-2.100 10.100-5 11-11Z"/></symbol>
+  <symbol id="i-bow" viewBox="0 0 64 42">
+    <g fill="#ff8fb4" stroke="#c92a63" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M29 24C26 31 22 36 17 40l9-1c3-4 5-9 6-14Z"/>
+      <path d="M35 24c3 7 7 12 12 16l-9-1c-3-4-5-9-6-14Z"/>
+      <path d="M30 17C23 5 9 1 4 7c-4 5-1 19 7 22 7 2 15-3 19-9Z"/>
+      <path d="M34 17C41 5 55 1 60 7c4 5 1 19-7 22-7 2-15-3-19-9Z"/>
+      <rect x="26.5" y="12.5" width="11" height="12" rx="4.5" fill="#ffb5cd"/>
+    </g>
+  </symbol>
+</svg>
+
+<div class="page">
+
+  <button class="moon" id="moon" type="button" tabindex="-1" aria-hidden="true">
+    <svg viewBox="0 0 100 100">
+      <defs><mask id="hilal"><rect width="100" height="100" fill="#000"/><circle cx="50" cy="50" r="42" fill="#fff"/><circle cx="67" cy="39" r="37" fill="#000"/></mask></defs>
+      <rect width="100" height="100" fill="#ffd670" mask="url(#hilal)"/>
+      <path d="M16.500 49q4.500 4 9 0" fill="none" stroke="#5a3243" stroke-width="2.600" stroke-linecap="round"/>
+      <ellipse cx="17" cy="59" rx="5" ry="3" fill="#ff9fbe"/>
+      <path d="M25 61.500q3 2.600 6 .2" fill="none" stroke="#5a3243" stroke-width="2.200" stroke-linecap="round"/>
+      <path class="twinkle" fill="#fff" d="M70 20c.7 4.600 2 6.800 8.400 8.400-6.400 1.600-7.700 3.800-8.400 8.400-.7-4.600-2-6.800-8.400-8.400 6.400-1.600 7.700-3.800 8.400-8.400Z"/>
+      <path class="twinkle" fill="#fff" d="M56 54c.4 2.800 1.200 4.100 5 5-3.800.9-4.600 2.200-5 5-.4-2.800-1.200-4.100-5-5 3.800-.9 4.600-2.200 5-5Z"/>
+    </svg>
+  </button>
+
+  <main class="leaves" id="leaves">
+
+    <!-- ============ before midnight ============ -->
+    <section class="wait" id="wait" aria-label="Countdown to the new year">
+      <div class="wait-a">
+        <header class="head">
+          <p class="tag"><span lang="ur" dir="rtl"><span data-fill="fullNameUr">صفیہ</span> کے نام</span><svg class="doodle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg><span>for <span data-fill="fullName">Safiyah</span></span></p>
+          <h1>Until midnight, <em data-fill="name">Safu</em> <svg class="doodle" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></h1>
+          <p class="lede">I tucked a letter behind this page. It opens the moment 2026 becomes 2027.</p>
+        </header>
+
+        <div class="count" id="mehrab">
+          <svg class="bow" viewBox="0 0 64 42" aria-hidden="true"><use href="#i-bow"/></svg>
+          <p class="cd-label" id="cd-label">Until 1 January 2027</p>
+          <div class="cd" role="timer" aria-labelledby="cd-sr">
+            <div class="cd-cell"><span class="cd-num" id="cd-d" aria-hidden="true"><b>0</b><b>0</b></span><span class="cd-unit"><span lang="ur" dir="rtl">دن</span><span>days</span></span></div>
+            <div class="cd-cell"><span class="cd-num" id="cd-h" aria-hidden="true"><b>0</b><b>0</b></span><span class="cd-unit"><span lang="ur" dir="rtl">گھنٹے</span><span>hours</span></span></div>
+            <div class="cd-cell"><span class="cd-num" id="cd-m" aria-hidden="true"><b>0</b><b>0</b></span><span class="cd-unit"><span lang="ur" dir="rtl">منٹ</span><span>minutes</span></span></div>
+            <div class="cd-cell"><span class="cd-num" id="cd-s" aria-hidden="true"><b>0</b><b>0</b></span><span class="cd-unit"><span lang="ur" dir="rtl">سیکنڈ</span><span>seconds</span></span></div>
+          </div>
+          <p class="cd-foot" id="cd-foot" lang="ur" dir="rtl">آدھی رات کو کھلے گا</p>
+          <p class="sr-only" id="cd-sr"></p>
+        </div>
+
+        <div class="seal-row">
+          <button class="seal" id="seal" type="button" aria-disabled="true" aria-describedby="seal-msg">
+            <span class="mini-env" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></span>
+            <span class="seal-text"><strong id="seal-title">A letter for you</strong><span id="seal-sub">Sealed until 12:00 am on 1 January 2027</span></span>
+          </button>
+          <p class="seal-msg" id="seal-msg" role="status"></p>
+        </div>
+      </div>
+
+      <section class="verse" aria-labelledby="verse-h">
+        <div class="verse-top">
+          <h2 id="verse-h">A couplet for the wait</h2>
+          <div class="verse-nav">
+            <button class="icon-btn" id="sher-prev" type="button" aria-label="Previous couplet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+            <button class="icon-btn" id="sher-next" type="button" aria-label="Next couplet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
+          </div>
+        </div>
+        <div id="sher-host"></div>
+        <button class="btn" id="mushaira" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg><span id="mushaira-text">Play the poems with music</span>
+        </button>
+      </section>
+    </section>
+
+    <!-- ============ after midnight ============ -->
+    <section class="naya" id="naya" hidden aria-label="Happy New Year">
+
+      <p class="preview-pill" id="preview-pill" hidden>
+        <span>Preview only. The page still unlocks at midnight.</span>
+        <button class="link-btn" id="preview-exit" type="button">Back to the countdown</button>
+      </p>
+
+      <header class="naya-head">
+        <p class="mubarak" lang="ur" dir="rtl">نیا سال مبارک</p>
+        <p class="naya-sub">Happy New Year, <span data-fill="name">Safu</span>. It is 2027.</p>
+      </header>
+
+      <article class="khat" id="khat" aria-labelledby="khat-h">
+        <span class="tape" aria-hidden="true"></span>
+        <svg class="khat-heart" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+        <h1 id="khat-h" tabindex="-1"></h1>
+        <div class="khat-body" id="khat-body"></div>
+      </article>
+
+      <section class="filmrow" aria-labelledby="film-h">
+        <div class="filmrow-words">
+          <h2 id="film-h">P.S. I made us a little film</h2>
+          <p class="lede">Our year in pictures, with the couplets that sound like you. <span class="needs-music">Turn your sound on.</span></p>
+          <button class="btn primary" id="play-film" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg>Play our film
+          </button>
+        </div>
+        <button class="poster" id="poster" type="button" aria-label="Play our film">
+          <span class="tape" aria-hidden="true"></span>
+          <span class="poster-img" id="poster-img"></span>
+          <span class="poster-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fill" d="M8 5v14l11-7z"/></svg></span>
+          <span class="poster-cap" aria-hidden="true">press play, meri jaan</span>
+        </button>
+      </section>
+
+      <section class="yaadein" id="yaadein" aria-labelledby="yaadein-h">
+        <div class="sec-head"><h2 id="yaadein-h">Our year in pictures</h2><span lang="ur" dir="rtl" aria-hidden="true">یادیں</span></div>
+        <p class="empty" id="yaadein-empty" hidden>Your photos and videos will appear here and in the film once they are added. Until then the film plays the couplets on their own.</p>
+        <div class="muraqqa" id="muraqqa"></div>
+      </section>
+
+      <section class="bayaz" aria-labelledby="bayaz-h">
+        <div class="sec-head"><h2 id="bayaz-h">The couplets</h2><span lang="ur" dir="rtl" aria-hidden="true">بیاض</span></div>
+        <p class="lede">A bayaz is the notebook where you keep the verses you love. These are the ones I kept for you.</p>
+        <div class="bayaz-grid" id="bayaz-grid"></div>
+      </section>
+
+      <footer class="colophon">
+        <p>Made for <span data-fill="fullName">Safiyah</span>, with all my love<span id="from"></span>.</p>
+        <p class="small">Couplets by Ghalib, Mir, Momin, Daagh, Ameer Minai, Hasrat Mohani and Iqbal. The English lines are plain prose renderings.</p>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<!-- ============ midnight: the envelope ============ -->
+<div class="lifafa" id="lifafa" hidden role="dialog" aria-modal="true" aria-labelledby="lifafa-h">
+  <div class="lifafa-in">
+    <p class="mubarak" lang="ur" dir="rtl">نیا سال مبارک</p>
+    <h2 id="lifafa-h">It’s 2027, <em data-fill="name">Safu</em></h2>
+    <button class="env" id="env" type="button" aria-label="Open your letter">
+      <span class="env-back"></span>
+      <span class="env-letter"><b id="env-title">For you</b><i></i><i></i><i></i></span>
+      <span class="env-front"></span>
+      <span class="env-flap"></span>
+      <svg class="env-seal" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg>
+    </button>
+    <p class="lifafa-hint">Tap the envelope. Your letter is inside.</p>
+    <button class="link-btn" id="lifafa-back" type="button" hidden>Preview only. Back to the countdown</button>
+  </div>
+</div>
+
+<canvas id="fw" hidden aria-hidden="true"></canvas>
+
+<!-- ============ the film ============ -->
+<div class="film" id="film" hidden role="dialog" aria-modal="true" aria-label="Our film">
+  <div class="film-stage" id="film-stage"></div>
+  <canvas class="film-dust" id="film-dust" aria-hidden="true"></canvas>
+  <div class="film-top">
+    <div class="film-bar" aria-hidden="true"><i id="film-bar"></i></div>
+    <span class="film-count" id="film-count" aria-live="off">0:00 / 0:00</span>
+    <div class="film-btns">
+      <button class="icon-btn" id="film-prev" type="button" aria-label="Previous scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+      <button class="icon-btn" id="film-pause" type="button" aria-label="Pause" aria-pressed="false">
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="icon-btn" id="film-next" type="button" aria-label="Next scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5 16 12l-6.5 7"/></svg></button>
+      <button class="icon-btn" id="film-close" type="button" aria-label="Close the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<audio id="bgm" loop preload="none"></audio>
+<audio id="bgm-film" preload="none"></audio>
+<button class="icon-btn sound" id="sound" type="button" aria-pressed="false" aria-label="Turn the music on">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="i-off" d="M4 4l16 16"/></svg>
+</button>
+
+<claude-share class="owner-share"></claude-share>
+
+<script src="js/poems.js"></script>
+<script src="js/memories.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

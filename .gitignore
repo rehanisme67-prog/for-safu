@@ -1,0 +1,5 @@
+# The two songs are commercial recordings, so they stay out of this public repository.
+# Without them the page runs silently.
+audio/
+
+.DS_Store
