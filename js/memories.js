@@ -5,6 +5,8 @@
      own row exactly as written. A line written as { u: '...' } is a Roman Urdu line and is shown in the accent colour.
    from: your name, under the letter and in the footer.
    music: page plays on the countdown and under the letter, film plays under the film.
+   musicLocked: the same two songs, scrambled, for a public host. They only play from a link that carries the key
+     after its #. tools/lock-songs.js makes them from the plain files and prints that key.
    filmSeconds: how long the film should run. The photos stretch or squeeze to fit. If the film outlasts its song,
      the song starts again; 183 would end the film with the song, at the cost of quicker pictures.
    poemSeconds: how long each couplet card stays up in the film.
@@ -61,6 +63,7 @@ window.NAYA_SAAL = {
   from: 'Rehan',
 
   music: { page: 'audio/die-for-you.mp3', film: 'audio/alfaz.mp3' },
+  musicLocked: { page: 'music/page.bin', film: 'music/film.bin' },
   filmSeconds: 225,
   poemSeconds: 9,
 

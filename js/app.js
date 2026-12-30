@@ -66,11 +66,62 @@
 
   /* ---------- music: one song for the pages, one for the film ---------- */
   var soundBtn = $('#sound'), pageSong = $('#bgm'), filmSong = $('#bgm-film');
-  var SONGS = CFG.music || {};
-  var hasPageSong = !!SONGS.page, hasFilmSong = !!SONGS.film;
+  var SONGS = CFG.music || {}, LOCKED = CFG.musicLocked || {};
+  /* On a public host the songs are kept scrambled (tools/lock-songs.js makes them). The key that opens them is not
+     in the site: it travels in the link, after the #, and is remembered on this device. With no key the page uses
+     the plain files, and runs silently when those are not there either. */
+  var songKey = (function () {
+    var k = '';
+    try { k = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) {}
+    if (!/^[A-Za-z0-9_-]{22}$/.test(k)) k = '';
+    try { if (k) localStorage.setItem('naya-saal-key', k); else k = localStorage.getItem('naya-saal-key') || ''; } catch (e) {}
+    return /^[A-Za-z0-9_-]{22}$/.test(k) ? k : '';
+  })();
+  var useLocked = !!(songKey && window.crypto && crypto.subtle && window.fetch && (LOCKED.page || LOCKED.film));
+  var hasPageSong = !!(useLocked ? LOCKED.page || SONGS.page : SONGS.page);
+  var hasFilmSong = !!(useLocked ? LOCKED.film || SONGS.film : SONGS.film);
   [pageSong, filmSong].forEach(function (a) { a.preload = 'metadata'; });     // learn early whether the songs are there
-  if (hasPageSong) pageSong.src = SONGS.page;
-  if (hasFilmSong) filmSong.src = SONGS.film;
+  function keyBytes(k) {
+    var bin = atob(k.replace(/-/g, '+').replace(/_/g, '/') + '=='), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function silence() {                  // a blink of silence: playing it inside a tap lets the real song start by itself later
+    var n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), i;
+    function tag(at, str) { for (var j = 0; j < str.length; j++) b[at + j] = str.charCodeAt(j); }
+    tag(0, 'RIFF'); v.setUint32(4, 36 + n, true); tag(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); tag(36, 'data'); v.setUint32(40, n, true);
+    for (i = 0; i < n; i++) b[44 + i] = 128;
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function songReady(a, src) {          // an unscrambled song, or the plain file in its place
+    a._wait = false;
+    a.pause();
+    a.src = src;
+    if (wantMusic && a === nowSong() && !document.hidden && !(inFilm && hasFilmSong && playing === false)) playSong(a);
+  }
+  function unlock(a, path, plain) {
+    a._wait = true;
+    fetch(path).then(function (r) {
+      if (!r.ok) throw new Error('missing');
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      return crypto.subtle.importKey('raw', keyBytes(songKey), 'AES-GCM', false, ['decrypt']).then(function (key) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
+      });
+    }).then(function (song) {
+      songReady(a, URL.createObjectURL(new Blob([song], { type: 'audio/mpeg' })));
+    }).catch(function () {              // no scrambled file, or the key does not fit it
+      if (plain) songReady(a, plain); else { a._wait = false; songGone(a); }
+    });
+  }
+  function loadSong(a, locked, plain) {
+    if (useLocked && locked) unlock(a, locked, plain);
+    else if (plain) a.src = plain;
+  }
+  loadSong(pageSong, LOCKED.page, SONGS.page);
+  loadSong(filmSong, LOCKED.film, SONGS.film);
   var wantMusic = false, inFilm = false, filmAt = null;
   var canFade = (function () {          // an iPhone ignores volume, so there a song stops at once instead of fading
     var a = document.createElement('audio');
@@ -108,6 +159,12 @@
     }, 50);
   }
   function playSong(a) {
+    if (a._wait) {                      // still being unscrambled: see silence()
+      if (!a._hush) { a._hush = silence(); a.src = a._hush; }
+      var q = a.play();
+      if (q && q.catch) q.catch(function () {});
+      return;
+    }
     if (!a.getAttribute('src')) return;
     clearInterval(a._f);
     if (a.paused) setVol(a, 0.05);
@@ -141,7 +198,7 @@
       inFilm = film;
       if (film && hasFilmSong) {        // start the song where the film is; a film longer than its song wraps round
         var d = filmSong.duration;
-        if (isFinite(d) && d > 0) { try { filmSong.currentTime = (at || 0) % d; } catch (e) {} }
+        if (!filmSong._wait && isFinite(d) && d > 0) { try { filmSong.currentTime = (at || 0) % d; } catch (e) {} }
         else filmAt = at || 0;          // not loaded yet: placed once its length is known
       }
       if (wantMusic) music.on();
@@ -153,18 +210,18 @@
   };
   soundBtn.addEventListener('click', function () { if (wantMusic) music.off(); else music.on(); });
   filmSong.addEventListener('loadedmetadata', function () {
-    if (filmAt == null) return;
+    if (filmAt == null || filmSong._wait) return;
     try { filmSong.currentTime = filmAt % filmSong.duration; } catch (e) {}
     filmAt = null;
   });
   filmSong.addEventListener('ended', function () {      // the film outlasted its song: start it again, but leave the closing card quiet
-    if (!wantMusic || !inFilm || playing === false) return;
+    if (!wantMusic || !inFilm || playing === false || filmSong._wait) return;
     if (scenes && scenes[idx] && scenes[idx].kind === 'end') return;
     try { filmSong.currentTime = 0; } catch (e) {}
     playSong(filmSong);
   });
   [pageSong, filmSong].forEach(function (a) {
-    a.addEventListener('error', function () { if (a.getAttribute('src')) songGone(a); });
+    a.addEventListener('error', function () { if (a.getAttribute('src') && !a._wait) songGone(a); });
   });
   if (!anySong()) quiet();
   document.addEventListener('visibilitychange', function () {

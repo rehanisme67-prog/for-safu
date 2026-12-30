@@ -10,11 +10,24 @@ A New Year countdown page. It counts down to midnight on 1 January 2027 in the v
 - `js/memories.js`: the names, the letter, the song choices and the film order
 - `js/poems.js`: the Urdu couplets, with transliteration and translation
 - `media/`: the photos and clips
+- `music/`: the two songs, scrambled (see below)
 - `fonts/`: the typefaces
+- `tools/lock-songs.js`: makes the scrambled songs
 
-## Not in this repository
+## The songs
 
-- `audio/`: the two songs. They are commercial recordings, so `.gitignore` keeps them out of this public repository. Without them the page runs silently and hides its music button.
+The two songs are commercial recordings, so the plain files (`audio/`) are kept out of this public repository by `.gitignore`. What is here, in `music/`, is each song encrypted with AES-GCM. The key is not in the repository. It travels in the link, after the `#`, and the page remembers it on the device that opened that link.
+
+- Opened from a link with the key, the page plays the songs.
+- Opened without it, the page runs silently and hides its music button.
+
+To change a song, put the plain files in `audio/` and run:
+
+```bash
+node tools/lock-songs.js
+```
+
+It prints a new key. The old link then stops playing music, so send the new one.
 
 ## Preview
 
