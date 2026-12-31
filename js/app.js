@@ -73,10 +73,13 @@
   var songKey = (function () {
     var k = '';
     try { k = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) {}
-    if (!/^[A-Za-z0-9_-]{22}$/.test(k)) k = '';
+    k = (/^[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/.exec(k) || [''])[0];
     try { if (k) localStorage.setItem('naya-saal-key', k); else k = localStorage.getItem('naya-saal-key') || ''; } catch (e) {}
     return /^[A-Za-z0-9_-]{22}$/.test(k) ? k : '';
   })();
+  window.addEventListener('hashchange', function () {      // the key was added to a page that was already open
+    if (/^#[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/.test(location.hash) && location.hash.slice(1, 23) !== songKey) location.reload();
+  });
   var useLocked = !!(songKey && window.crypto && crypto.subtle && window.fetch && (LOCKED.page || LOCKED.film));
   var hasPageSong = !!(useLocked ? LOCKED.page || SONGS.page : SONGS.page);
   var hasFilmSong = !!(useLocked ? LOCKED.film || SONGS.film : SONGS.film);
@@ -98,23 +101,31 @@
   function songReady(a, src) {          // an unscrambled song, or the plain file in its place
     a._wait = false;
     a.pause();
+    a.loop = a === pageSong;
     a.src = src;
     if (wantMusic && a === nowSong() && !document.hidden && !(inFilm && hasFilmSong && playing === false)) playSong(a);
   }
-  function unlock(a, path, plain) {
+  function unlock(a, path, plain, tries) {
     a._wait = true;
+    function giveUp() {
+      if (plain) { songReady(a, plain); return; }
+      a._wait = false; a.pause(); a.loop = a === pageSong;
+      songGone(a);
+    }
     fetch(path).then(function (r) {
       if (!r.ok) throw new Error('missing');
       return r.arrayBuffer();
     }).then(function (buf) {
       return crypto.subtle.importKey('raw', keyBytes(songKey), 'AES-GCM', false, ['decrypt']).then(function (key) {
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 0, 12) }, key, new Uint8Array(buf, 12));
-      });
-    }).then(function (song) {
-      songReady(a, URL.createObjectURL(new Blob([song], { type: 'audio/mpeg' })));
-    }).catch(function () {              // no scrambled file, or the key does not fit it
-      if (plain) songReady(a, plain); else { a._wait = false; songGone(a); }
-    });
+      }).then(function (song) {
+        songReady(a, URL.createObjectURL(new Blob([song], { type: 'audio/mpeg' })));
+      }, giveUp);                        // the key does not fit it: trying again would not help
+    }, function () {                    // the download failed: try a few more times before giving the song up
+      tries = tries || 0;
+      if (tries < 3) setTimeout(function () { unlock(a, path, plain, tries + 1); }, 2500);
+      else giveUp();
+    }).then(null, giveUp);
   }
   function loadSong(a, locked, plain) {
     if (useLocked && locked) unlock(a, locked, plain);
@@ -123,10 +134,11 @@
   loadSong(pageSong, LOCKED.page, SONGS.page);
   loadSong(filmSong, LOCKED.film, SONGS.film);
   var wantMusic = false, inFilm = false, filmAt = null;
-  var canFade = (function () {          // an iPhone ignores volume, so there a song stops at once instead of fading
+  var canFade = false;                  // an iPhone ignores volume, so there a song stops at once instead of fading
+  (function () {                        // it keeps a new value for a moment before putting the old one back, so look a little later
     var a = document.createElement('audio');
-    try { a.volume = 0.5; } catch (e) { return false; }
-    return a.volume === 0.5;
+    try { a.volume = 0.5; } catch (e) { return; }
+    setTimeout(function () { canFade = a.volume === 0.5; }, 150);
   })();
   function setSound(on) {
     soundBtn.classList.toggle('is-on', on);
@@ -160,17 +172,18 @@
   }
   function playSong(a) {
     if (a._wait) {                      // still being unscrambled: see silence()
-      if (!a._hush) { a._hush = silence(); a.src = a._hush; }
+      if (!a._hush) { a._hush = silence(); a.loop = true; a.src = a._hush; }
       var q = a.play();
       if (q && q.catch) q.catch(function () {});
       return;
     }
-    if (!a.getAttribute('src')) return;
+    if (!a.getAttribute('src') || (a === pageSong ? !hasPageSong : !hasFilmSong)) return;
     clearInterval(a._f);
     if (a.paused) setVol(a, 0.05);
     var p = a.play();
-    if (p && p.catch) p.catch(function () {
-      if (a.error) { songGone(a); if (wantMusic && anySong()) music.on(); return; }
+    if (p && p.catch) p.catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      if (a.error) { songGone(a); if (wantMusic && anySong() && nowSong() !== a) music.on(); return; }
       if (a === nowSong()) { wantMusic = false; setSound(false); }
     });
     ramp(a, a === filmSong ? 0.8 : 0.62);
@@ -356,7 +369,7 @@
   env.addEventListener('click', function () {
     if (envBusy) return;
     envBusy = true;
-    music.on();
+    try { music.on(); } catch (e) {}
     fire(6500);
     if (reduce) { closeGate(); openLetter(); return; }
     env.classList.add('s1');                                              // the seal pops and the flap lifts
@@ -533,8 +546,8 @@
         if (it.w && it.h) { m.width = it.w; m.height = it.h; }
         m.src = it.src;
         S.ready = new Promise(function (r) {
-          if (m.readyState >= 2) return r();
-          m.addEventListener('loadeddata', r, { once: true });
+          if (m.readyState >= 1) return r();
+          m.addEventListener('loadedmetadata', r, { once: true });
           m.addEventListener('error', r, { once: true });
         });
         S.enter = function () {
@@ -590,7 +603,7 @@
     i = clamp(i, 0, scenes.length - 1);
     var my = ++token, next = getScene(i);
     pending = true;
-    Promise.race([next.ready, wait(2600)]).then(function () {
+    Promise.race([next.ready, wait(scenes[i].kind === 'video' ? 500 : 2600)]).then(function () {
       if (my !== token || filmEl.hidden) return;
       var prev = cur, prevIdx = idx;
       cur = next; idx = i; elapsed = 0; pending = false;
@@ -636,10 +649,26 @@
     if (cur) { if (on) cur.resume(); else cur.pause(); }
     music.hold(!on);
   }
+  var awake = null, awakeAsked = false;
+  function keepAwake(on) {
+    try {
+      if (!on) { if (awake) { awake.release().catch(noop); awake = null; } return; }
+      if (awake || awakeAsked || !navigator.wakeLock) return;
+      awakeAsked = true;
+      navigator.wakeLock.request('screen').then(function (l) {
+        awakeAsked = false;
+        if (filmEl.hidden) { l.release().catch(noop); return; }
+        awake = l;
+        l.addEventListener('release', function () { if (awake === l) awake = null; });
+      }, function () { awakeAsked = false; });
+    } catch (e) { awakeAsked = false; }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !filmEl.hidden) keepAwake(true); });
   function openFilm(start, from) {
     if (!scenes) scenes = buildScenes();
     opener = from || null;
     filmEl.hidden = false;
+    keepAwake(true);
     $('#leaves').inert = true;
     document.body.classList.add('film-open');
     stage.textContent = '';
@@ -663,6 +692,7 @@
     cache = {}; cur = null; pending = false;
     stage.textContent = '';
     filmEl.hidden = true;
+    keepAwake(false);
     $('#leaves').inert = false;
     document.body.classList.remove('film-open');
     music.scene(false);
